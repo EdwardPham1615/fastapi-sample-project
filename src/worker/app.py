@@ -12,7 +12,6 @@ must be safe to run twice**.
 
 from __future__ import annotations
 
-from celery import signals
 from celery.schedules import crontab
 from py_common.worker import Worker, WorkerRuntime
 
@@ -21,22 +20,6 @@ from src.config import Settings, check_runtime_settings, get_settings
 SYNC_USERS = "users.sync"
 
 settings = get_settings()
-
-
-@signals.worker_init.connect
-@signals.beat_init.connect
-def check_settings_on_start(**_: object) -> None:
-    """The API's startup check, for the worker and beat too.
-
-    Raises SystemExit, not the check's RuntimeError: Celery's Signal.send catches any
-    Exception a receiver raises and the process starts anyway. Measured on Celery 5.6.3,
-    a staging worker on dev values reached "ready" and its output showed no error at all.
-    SystemExit is a BaseException, which Signal.send lets through.
-    """
-    try:
-        check_runtime_settings(settings)
-    except RuntimeError as exc:
-        raise SystemExit(f"refusing to start: {exc}") from exc
 
 
 def make_runtime(settings: Settings) -> WorkerRuntime:
@@ -56,6 +39,10 @@ worker = Worker(
         "users-sync-nightly": {"task": SYNC_USERS, "schedule": crontab(hour=2, minute=0)},
     },
     json_logs=settings.log_json,
+    # Run in the worker's main process and in beat; a failure becomes SystemExit.
+    # Not a worker_init receiver of our own: Celery's Signal.send swallows any
+    # Exception a receiver raises, and the process starts anyway.
+    startup_check=check_runtime_settings,
 )
 
 # What `celery -A src.worker.app` runs.

@@ -3,7 +3,7 @@
 [![CI](https://github.com/EdwardPham1615/fastapi-sample-project/actions/workflows/ci.yml/badge.svg)](https://github.com/EdwardPham1615/fastapi-sample-project/actions/workflows/ci.yml)
 
 Reference FastAPI service built on [py-common](https://github.com/EdwardPham1615/py-common)
-`v0.4.1`, and its first consumer. One sample module, **user-profile**, for a mobile app:
+`v0.4.2`, and its first consumer. One sample module, **user-profile**, for a mobile app:
 users are created in Keycloak and synced into a local `users` table; this service owns
 their profile fields.
 
@@ -110,8 +110,9 @@ Every task must be safe to run twice: py-common acknowledges late, so a task in 
 worker runs again. `users.sync` is an upsert and holds a lock, so a scheduled run and a
 manual one never overlap. Outside dev, worker and beat refuse to start on dev secrets,
 like the API. In production they run from the same image with
-`celery -A src.worker.app --quiet worker` (and `beat`) as the command; `--quiet` drops
-Celery's plain-text banner from the JSON log stream. No compose service for them yet.
+`celery -A src.worker.app --quiet worker` (and `beat`) as the command. With `LOG_JSON=true`
+every line of the output is JSON, pool children's first lines and shutdown notices
+included (py-common 0.4.2); `--quiet` drops the one thing left, Celery's banner. No compose service for them yet.
 
 ## Tests
 

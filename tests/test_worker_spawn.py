@@ -1,9 +1,10 @@
 """A real prefork worker with spawned children, as on macOS (~7 s). Checks that
 the task runs (needs ``FORKED_BY_MULTIPROCESSING``) and that the child's log reaches
-stdout (needs Celery's stdout redirect off)."""
+stdout (needs Celery's stdout redirect off), as JSON and nothing else (py-common 0.4.2)."""
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import subprocess
@@ -54,3 +55,13 @@ def test_spawned_worker_runs_task_and_logs_it(tmp_path: Path) -> None:
     output = log_path.read_text()
     assert (tmp_path / "flag").exists(), f"task did not run:\n{output[-2000:]}"
     assert SUCCEEDED.search(output), f"task ran but its log line is missing:\n{output[-2000:]}"
+    not_json = [line for line in output.splitlines() if line.strip() and not _is_json(line)]
+    assert not not_json, f"non-JSON lines in the worker's output: {not_json[:5]}"
+
+
+def _is_json(line: str) -> bool:
+    try:
+        json.loads(line)
+    except ValueError:
+        return False
+    return True

@@ -49,6 +49,8 @@ def main(command: str) -> None:
     billiard.set_start_method("spawn", force=True)
     celery_app.worker_main(
         [
+            # As in production: no plain-text banner in the JSON stream.
+            "--quiet",
             "worker",
             "--include",
             "tests.worker_probe",

@@ -85,7 +85,8 @@ def test_dev_values_outside_dev_stop_the_worker_and_beat(
             "http": settings.http.model_copy(update={"internal_api_key": "dev-key"}),
         }
     )
-    monkeypatch.setattr(worker_app, "settings", staging)
+    # The check reads the settings the Worker holds, not the module global.
+    monkeypatch.setattr(worker_app.worker, "settings", staging)
 
     with pytest.raises(SystemExit, match="HTTP__INTERNAL_API_KEY"):
         signal.send(sender=None)
