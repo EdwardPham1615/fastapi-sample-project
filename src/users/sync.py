@@ -18,7 +18,7 @@ from py_common.utils import SYSTEM_CLOCK, Clock
 
 from src.models import epoch_ms
 from src.tracing import annotate, span
-from src.users import policy
+from src.users import ownership
 from src.users.entity import SyncReport
 
 if TYPE_CHECKING:
@@ -38,7 +38,7 @@ class UserSyncService:
         with span("users.sync", users=len(users)):
             for dto in users:
                 existing = await self._repo.get_by_oidc_id(dto.id)
-                user, changed = policy.apply_idp_snapshot(existing, dto, now=now)
+                user, changed = ownership.apply_idp_snapshot(existing, dto, now=now)
                 if existing is None:
                     await self._repo.create(user)
                     report.created += 1

@@ -6,8 +6,9 @@ Two router groups:
   (b) ``user_item``  /users/{user_id}  — child of (a); ``valid_user_id`` runs for every
                                          route in it before the handler
 
-Business logic sits in the handlers: each is a few lines over the repository and
-``policy``. A service appears only when something has a second caller (see sync.py).
+Business logic sits in the handlers: each is a few lines over the repository,
+``ownership`` and ``status``. A service appears only when something has a second
+caller (see sync.py).
 """
 
 from __future__ import annotations
@@ -23,10 +24,13 @@ from src.auth import auth
 from src.entity import DataResponse
 from src.exceptions import ProfileNotEditable
 from src.models import epoch_ms
-from src.users import policy
+from src.users import ownership
 from src.users.constants import USERS_TAG, UserStatus
 from src.users.deps import CurrentUser, RepoDep, ValidUser, valid_user_id
 from src.users.entity import UserPublic, UserUpdateMe
+
+# By name: the module `status` would shadow fastapi's `status` used for the HTTP codes.
+from src.users.status import can_update_profile, next_status_on_deactivate
 
 _ERRORS: dict[int | str, dict[str, Any]] = {
     status.HTTP_401_UNAUTHORIZED: {
@@ -85,10 +89,10 @@ async def get_my_profile(user: CurrentUser) -> Any:
     responses={status.HTTP_403_FORBIDDEN: {"model": ProblemDetail}},
 )
 async def update_my_profile(payload: UserUpdateMe, user: CurrentUser, repo: RepoDep) -> Any:
-    if not policy.can_update_profile(user):
+    if not can_update_profile(user):
         raise ProfileNotEditable()
     changes = payload.model_dump(exclude_unset=True)
-    policy.apply_profile_update(user, changes, now=epoch_ms())
+    ownership.apply_profile_update(user, changes, now=epoch_ms())
     return {"data": await repo.update(user)}
 
 
@@ -96,7 +100,7 @@ async def update_my_profile(payload: UserUpdateMe, user: CurrentUser, repo: Repo
     "/me/deactivate", response_model=DataResponse[UserPublic], summary="Deactivate my account"
 )
 async def deactivate_my_account(user: CurrentUser, repo: RepoDep) -> Any:
-    user.status = int(policy.next_status_on_deactivate(user))
+    user.status = int(next_status_on_deactivate(user))
     user.updated_at = epoch_ms()
     return {"data": await repo.update(user)}
 

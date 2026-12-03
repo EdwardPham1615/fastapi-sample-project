@@ -62,7 +62,7 @@ class UserUpdateMe(CustomModel):
 
     ``extra="forbid"`` is the barrier against editing identity-provider fields: a
     body carrying ``email`` or ``status`` is a 422, not silently ignored. The fields
-    here are ``policy.USER_EDITABLE``: the app-owned ones plus the names, which the
+    here are ``ownership.USER_EDITABLE``: the app-owned ones plus the names, which the
     identity provider only seeds at insert (``logged_in_methods`` is app-owned but
     written by login events, not by the user).
     """

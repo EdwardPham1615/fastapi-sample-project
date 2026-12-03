@@ -33,7 +33,7 @@ second domain needs the same thing.
 | `entity.py` | every other struct — HTTP request/response models, and a pure entity if one is ever split out |
 | `repository.py` | the interface (`IUserRepository`) — the only repository symbol other domains import |
 | `sqlalchemy_repository.py` | the implementation — imported only by composition points |
-| `policy.py` | business rules as plain functions, when there are any |
+| `ownership.py`, `status.py`, … | business rules as plain functions, one module per concept and named after it (never `policy`, `rules`, `domain`, `service`), when there are any |
 | `deps.py` | injectors (return a value) and loaders (turn a URL id into a checked object) |
 | `routers/` | HTTP and WebSocket, one file per trust tier |
 | `grpc/` | gRPC servicer, when the domain speaks gRPC; the generated stubs sit in `grpc/<ver>/` (`make proto`, never edited by hand) |
@@ -67,8 +67,8 @@ In the route handler, by default. Pull it out when one of these becomes true:
 3. the handler passes **~30 lines** or needs more than two collaborators.
 
 Applied to `users/`, this produced exactly one service class (`UserSyncService`, with
-several callers) and one module of rules (`policy.py`, used by both the profile edit
-and the sync). Everything else is a few lines in a handler.
+several callers) and two modules of rules (`ownership.py`, used by both the profile edit
+and the sync, and `status.py`). Everything else is a few lines in a handler.
 
 **Adding a transport is a second caller.** A gRPC servicer or WebSocket handler must
 call the same repository and rules as the HTTP route, never a copy — which is the
@@ -190,7 +190,7 @@ still the entry point because it is where `SERVER__*` settings are read.
 | no route is public by accident | `test_routes_protected.py` |
 | integrations do not import the service | `test_boundaries.py` |
 | only composition points import concrete repositories | `test_boundaries.py` |
-| policy stays framework-free | `test_boundaries.py` |
+| business rules stay framework-free | `test_boundaries.py` |
 | domain logic never imports usecases; only routes, deps, servicers and the app roots call them | `test_boundaries.py` |
 | usecases hold logic only: no FastAPI, routers, deps or concrete repositories | `test_boundaries.py` |
 | the API imports `src.worker.app` at most, never the worker's tasks or runtime | `test_boundaries.py` |

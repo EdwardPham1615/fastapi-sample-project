@@ -1,12 +1,13 @@
-"""The business rules of the users domain. Plain functions: no I/O, no clock, no session.
+"""Who may write which column of a user: the identity provider, the app, or the user.
 
-Two callers from day one — the user editing their profile (``PATCH /users/me``) and
-the reconciliation job (``sync.UserSyncService``) — which is why these live in their
-own module rather than inside a route handler.
+Two writers apply these sets — the reconciliation job (``sync.UserSyncService``,
+through ``apply_idp_snapshot``) and the user editing their profile (``PATCH
+/users/me``, through ``apply_profile_update``) — which is why they live in their own
+module rather than inside a route handler.
 
-Must not import fastapi or sqlalchemy directly (tests/test_boundaries.py). It does
-handle the ORM ``User`` — the model doubles as the entity — but only as a plain
-object: it never builds a query or touches a session.
+Plain functions: no I/O, no clock, no session. Must not import fastapi or sqlalchemy
+directly (tests/test_boundaries.py). It does handle the ORM ``User`` — the model
+doubles as the entity — but only as a plain object.
 """
 
 from __future__ import annotations
@@ -14,13 +15,13 @@ from __future__ import annotations
 import uuid
 from typing import TYPE_CHECKING, Any
 
-from src.users.constants import DEFAULT_LANG, Gender, UserStatus
+from src.users.constants import DEFAULT_LANG, Gender
 from src.users.models import User
+from src.users.status import status_after_sync
 
 if TYPE_CHECKING:
     from integrations.keycloak.entity import KeycloakUserDTO
 
-# ── Who owns which column ────────────────────────────────────────────────────
 # The identity provider is the source of truth for these; every sync overwrites them.
 IDP_OWNED = frozenset({"oidc_provider_id", "email", "status"})
 # Seeded from the identity provider when the row is created, then owned by the app.
@@ -35,12 +36,6 @@ APP_OWNED = frozenset(
 # logged_in_methods is app-owned but written by login events, not by the user.
 USER_EDITABLE = (APP_OWNED | IDP_ON_INSERT_ONLY) - {"logged_in_methods"}
 
-_NOT_EDITABLE = frozenset({UserStatus.SUSPENDED, UserStatus.DELETED})
-
-
-def status_from_idp(enabled: bool) -> UserStatus:
-    return UserStatus.ACTIVE if enabled else UserStatus.INACTIVE
-
 
 def apply_idp_snapshot(user: User | None, dto: KeycloakUserDTO, *, now: int) -> tuple[User, bool]:
     """Create or refresh a user from the identity provider's view of them.
@@ -52,7 +47,7 @@ def apply_idp_snapshot(user: User | None, dto: KeycloakUserDTO, *, now: int) -> 
     idp_values: dict[str, Any] = {
         "oidc_provider_id": dto.id,
         "email": dto.email,
-        "status": int(_idp_status(user, dto)),
+        "status": int(status_after_sync(user, enabled=dto.enabled)),
     }
 
     if user is None:
@@ -80,18 +75,6 @@ def apply_idp_snapshot(user: User | None, dto: KeycloakUserDTO, *, now: int) -> 
     return user, changed
 
 
-def _idp_status(user: User | None, dto: KeycloakUserDTO) -> UserStatus:
-    # A user the app marked DELETED stays deleted even if the identity provider
-    # still lists them as enabled — deletion here is a decision, not a projection.
-    if user is not None and user.status == UserStatus.DELETED:
-        return UserStatus.DELETED
-    return status_from_idp(dto.enabled)
-
-
-def can_update_profile(user: User) -> bool:
-    return UserStatus(user.status) not in _NOT_EDITABLE
-
-
 def apply_profile_update(user: User, changes: dict[str, Any], *, now: int) -> User:
     """Apply a user's own edits. Refuses any field the user does not own.
 
@@ -105,9 +88,3 @@ def apply_profile_update(user: User, changes: dict[str, Any], *, now: int) -> Us
         setattr(user, field, int(value) if isinstance(value, Gender) else value)
     user.updated_at = now
     return user
-
-
-def next_status_on_deactivate(user: User) -> UserStatus:
-    if user.status == UserStatus.DELETED:
-        return UserStatus.DELETED
-    return UserStatus.INACTIVE

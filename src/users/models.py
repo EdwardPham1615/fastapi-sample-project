@@ -1,7 +1,7 @@
 """The ``users`` table — a local projection of identities that live in Keycloak.
 
 Which columns Keycloak owns and which this service owns is decided in
-``policy.py``, not here.
+``ownership.py``, not here.
 """
 
 from __future__ import annotations
