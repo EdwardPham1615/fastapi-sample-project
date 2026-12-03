@@ -84,6 +84,13 @@ def check_runtime_settings(settings: Settings) -> None:
             "HTTP__INTERNAL_API_KEY must be set outside dev: "
             "internal_router installs no guard without it"
         )
+    # No limit means one oversized JSON body can exhaust the process's memory; py-common
+    # leaves it unset by default, so a missing line in an env file would go unnoticed.
+    if settings.http.max_body_bytes is None:
+        raise RuntimeError(
+            "HTTP__MAX_BODY_BYTES must be set outside dev: without it the request body "
+            "size is unlimited"
+        )
     secrets = {
         "HTTP__INTERNAL_API_KEY": settings.http.internal_api_key,
         "POSTGRES__PASSWORD": settings.postgres.password,

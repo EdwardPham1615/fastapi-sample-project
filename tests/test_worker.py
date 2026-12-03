@@ -82,7 +82,9 @@ def test_dev_values_outside_dev_stop_the_worker_and_beat(
     staging = settings.model_copy(
         update={
             "environment": Environment.STAGING,
-            "http": settings.http.model_copy(update={"internal_api_key": "dev-key"}),
+            "http": settings.http.model_copy(
+                update={"internal_api_key": "dev-key", "max_body_bytes": 1_048_576}
+            ),
         }
     )
     # The check reads the settings the Worker holds, not the module global.
