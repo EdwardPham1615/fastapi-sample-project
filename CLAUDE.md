@@ -72,6 +72,9 @@ dependencies, no `...`, no `RootModel`). Where it disagrees with this repo, this
   Startup checks go in `Worker(startup_check=...)` (`src/worker/app.py`), never in a
   `worker_init`/`beat_init` receiver of our own.
 - Worker tasks run again after a crash (late ack): make every task safe to run twice.
+- Spans are flushed by the `telemetry` lifespan resource (`src/main.py`), never left to
+  atexit: uvicorn re-raises SIGTERM after a graceful stop and the process dies by the
+  signal, so atexit does not run. Keep that resource first in the list (it stops last).
 
 - Start the server with `python -m src` (`make run`): it reads `SERVER__*`; the
   bare uvicorn CLI binds 127.0.0.1.
