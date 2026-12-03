@@ -67,7 +67,7 @@ allow-direct-references = true
 target-version = "py314"
 line-length = 100
 src = ["."]
-extend-exclude = ["src/users/grpc/*_pb2*.py"]
+extend-exclude = ["src/*/grpc/v*/*_pb2*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "UP", "B", "SIM", "I", "C4", "PERF", "RUF", "ASYNC", "S", "PTH"]
@@ -98,10 +98,10 @@ plugins = ["pydantic.mypy"]
 mypy_path = ["."]
 packages = ["src", "integrations"]
 # Generated gRPC stubs are not type-checkable.
-exclude = ["src/users/grpc/.*_pb2.*\\.py$"]
+exclude = ["src/.*/grpc/v[0-9]+/.*_pb2.*\\.py$"]
 
 [[tool.mypy.overrides]]
-module = ["grpc.*", "ecs_logging.*", "src.users.grpc.user_pb2", "src.users.grpc.user_pb2_grpc"]
+module = ["grpc.*", "ecs_logging.*", "src.*.grpc.v1.*"]
 ignore_missing_imports = true
 ignore_errors = true
 
@@ -119,7 +119,7 @@ markers = [
 [tool.coverage.run]
 source = ["src", "integrations"]
 branch = true
-omit = ["src/users/grpc/*_pb2*.py"]
+omit = ["src/*/grpc/v*/*_pb2*.py"]
 
 [tool.coverage.report]
 show_missing = true

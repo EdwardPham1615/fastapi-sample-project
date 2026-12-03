@@ -3,7 +3,7 @@
 import grpc
 import warnings
 
-from . import user_pb2 as user__pb2
+from src.users.grpc.v1 import user_pb2 as users_dot_v1_dot_user__pb2
 
 GRPC_GENERATED_VERSION = '1.84.0'
 GRPC_VERSION = grpc.__version__
@@ -18,7 +18,7 @@ except ImportError:
 if _version_not_supported:
     raise RuntimeError(
         f'The grpc package installed is at version {GRPC_VERSION},'
-        + ' but the generated code in user_pb2_grpc.py depends on'
+        + ' but the generated code in users/v1/user_pb2_grpc.py depends on'
         + f' grpcio>={GRPC_GENERATED_VERSION}.'
         + f' Please upgrade your grpc module to grpcio>={GRPC_GENERATED_VERSION}'
         + f' or downgrade your generated code using grpcio-tools<={GRPC_VERSION}.'
@@ -36,8 +36,8 @@ class UserServiceStub:
         """
         self.GetProfile = channel.unary_unary(
                 '/users.v1.UserService/GetProfile',
-                request_serializer=user__pb2.GetProfileRequest.SerializeToString,
-                response_deserializer=user__pb2.UserProfile.FromString,
+                request_serializer=users_dot_v1_dot_user__pb2.GetProfileRequest.SerializeToString,
+                response_deserializer=users_dot_v1_dot_user__pb2.UserProfile.FromString,
                 _registered_method=True)
 
 
@@ -55,8 +55,8 @@ def add_UserServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
             'GetProfile': grpc.unary_unary_rpc_method_handler(
                     servicer.GetProfile,
-                    request_deserializer=user__pb2.GetProfileRequest.FromString,
-                    response_serializer=user__pb2.UserProfile.SerializeToString,
+                    request_deserializer=users_dot_v1_dot_user__pb2.GetProfileRequest.FromString,
+                    response_serializer=users_dot_v1_dot_user__pb2.UserProfile.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -84,8 +84,8 @@ class UserService:
             request,
             target,
             '/users.v1.UserService/GetProfile',
-            user__pb2.GetProfileRequest.SerializeToString,
-            user__pb2.UserProfile.FromString,
+            users_dot_v1_dot_user__pb2.GetProfileRequest.SerializeToString,
+            users_dot_v1_dot_user__pb2.UserProfile.FromString,
             options,
             channel_credentials,
             insecure,

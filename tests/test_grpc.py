@@ -10,7 +10,8 @@ import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from src.users.constants import UserStatus
-from src.users.grpc import servicer, user_pb2, user_pb2_grpc
+from src.users.grpc import servicer
+from src.users.grpc.v1 import user_pb2, user_pb2_grpc
 from tests.fakes import make_user
 
 
@@ -25,6 +26,12 @@ async def stub(
     async with grpc.aio.insecure_channel(f"127.0.0.1:{port}") as channel:
         yield user_pb2_grpc.UserServiceStub(channel)
     await server.stop(grace=None)
+
+
+def test_the_contract_is_registered_by_its_full_path() -> None:
+    # Compiled with -I proto: a bare "user.proto" would collide with any other
+    # domain's user.proto in the process-wide descriptor pool.
+    assert user_pb2.DESCRIPTOR.name == "users/v1/user.proto"
 
 
 async def test_get_profile(stub: Any, save: Callable[..., Any]) -> None:
