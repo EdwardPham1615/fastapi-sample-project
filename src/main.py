@@ -105,6 +105,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if show_docs else None,
         generate_unique_id_function=custom_generate_unique_id,
         lifespan=build_lifespan(resources, grpc_server=grpc_server),
+        # FastAPI's built-in OpenTelemetry; must match the setup_telemetry call below.
+        fastapi_native=settings.otel.fastapi_native,
     )
     app.state.settings = settings
     app.state.session_factory = session_factory
@@ -128,6 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         prometheus_metrics=settings.otel.prometheus_enabled,
         # Extra query-param names to redact from spans; py-common's built-ins always apply.
         redact_query_params=settings.otel.redact_query_params,
+        fastapi_native=settings.otel.fastapi_native,
     )
     enable_profiler(app, settings.profiler, environment=settings.environment.value)
 
