@@ -24,7 +24,7 @@ from py_common.persistence import (
     migration_lifespan_resource,
 )
 from py_common.runtime import GrpcServer, LifespanResource, build_lifespan, create_base_app
-from py_common.telemetry import setup_telemetry
+from py_common.telemetry import setup_telemetry, shutdown_telemetry
 from py_common.telemetry.profiler import enable_profiler
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -80,15 +80,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         registrars=[register_users],
     )
 
+    async def _noop() -> None:
+        return None
+
+    async def _flush_telemetry() -> None:
+        shutdown_telemetry()  # a no-op when telemetry is off
+
     resources: list[LifespanResource] = [
+        # First, so it stops last and also exports what the others do while stopping.
+        # It has to be the lifespan: after a graceful stop uvicorn re-raises SIGTERM
+        # with the default handler, the process dies by the signal and atexit (where
+        # the SDK would flush) never runs. Buffered spans, up to 5 s of them, were lost.
+        LifespanResource(name="telemetry", startup=_noop, shutdown=_flush_telemetry),
         migration_lifespan_resource(settings.postgres),  # no-op unless POSTGRES__AUTO_MIGRATE
         database_lifespan_resource(engine),
     ]
     if redis is not None:
         redis_client = redis
-
-        async def _noop() -> None:
-            return None
 
         async def _close_redis() -> None:
             await redis_client.aclose()
