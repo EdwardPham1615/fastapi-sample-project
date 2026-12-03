@@ -3,7 +3,7 @@
 The alias generator reads Keycloak's camelCase JSON (``firstName``); code and tests
 use the field names. Translation into this service's own vocabulary (``enabled`` →
 ``UserStatus``) still happens in exactly one function,
-``src.users.policy.apply_idp_snapshot``.
+``src.users.ownership.apply_idp_snapshot``.
 """
 
 from __future__ import annotations

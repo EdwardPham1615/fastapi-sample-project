@@ -17,7 +17,7 @@ COMPOSITION_FILES = ("api.py", "main.py")
 # Places that assemble things on their own, like main.py does for the API.
 COMPOSITION_DIRS = ("worker",)
 # A domain's edges: its routes, the dependencies they ask for, and its gRPC servicer.
-# They may call a usecase; the domain's logic (models, policy, repositories, services)
+# They may call a usecase; the domain's logic (models, rules, repositories, services)
 # may not.
 TRANSPORT_DIRS = ("routers", "grpc")
 TRANSPORT_FILES = ("deps.py",)
@@ -55,9 +55,14 @@ def test_only_composition_points_import_the_concrete_repository() -> None:
         assert not offending, f"{path.relative_to(ROOT)}: {offending}"
 
 
-def test_policy_does_not_import_frameworks() -> None:
+# The users domain's business rules, one module per concept. A new rules module goes here.
+PURE_MODULES = ("src/users/ownership.py", "src/users/status.py")
+
+
+@pytest.mark.parametrize("module", PURE_MODULES)
+def test_business_rules_do_not_import_frameworks(module: str) -> None:
     """Business rules stay testable without an app or a database."""
-    imports = _imports(ROOT / "src/users/policy.py")
+    imports = _imports(ROOT / module)
     assert not [i for i in imports if "fastapi" in i or "sqlalchemy" in i], imports
 
 

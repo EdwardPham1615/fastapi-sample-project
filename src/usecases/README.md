@@ -19,7 +19,7 @@ here. `usecases/` is for orchestration **across** domains.
 ## The one rule
 
 `usecases/` sits **above** the domains' logic: it may import any domain's interfaces,
-and a domain's logic (models, policy, repositories, services) **never imports
+and a domain's logic (models, rules, repositories, services) **never imports
 `usecases`**. One-way, so circular imports cannot happen.
 
 What calls a usecase is a domain's edge — its `routers/`, its `deps.py`, its `grpc/`

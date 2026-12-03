@@ -1422,7 +1422,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "UserUpdateMe",
-        "description": "Fields a user may change on their own profile — and nothing else.\n\n``extra=\"forbid\"`` is the barrier against editing identity-provider fields: a\nbody carrying ``email`` or ``status`` is a 422, not silently ignored. The fields\nhere are ``policy.USER_EDITABLE``: the app-owned ones plus the names, which the\nidentity provider only seeds at insert (``logged_in_methods`` is app-owned but\nwritten by login events, not by the user).",
+        "description": "Fields a user may change on their own profile — and nothing else.\n\n``extra=\"forbid\"`` is the barrier against editing identity-provider fields: a\nbody carrying ``email`` or ``status`` is a 422, not silently ignored. The fields\nhere are ``ownership.USER_EDITABLE``: the app-owned ones plus the names, which the\nidentity provider only seeds at insert (``logged_in_methods`` is app-owned but\nwritten by login events, not by the user).",
         "examples": [
           {
             "dial_code": "+84",
