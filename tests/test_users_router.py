@@ -67,6 +67,20 @@ class TestUpdateMyProfile:
         assert (data["phone"], data["dial_code"], data["lang"]) == ("912345678", "+84", "vi")
         assert data["updated_at"] > 1
 
+    async def test_explicit_null_clears_the_field_and_leaves_the_rest(
+        self, client: httpx.AsyncClient, save: Any, login_as: Callable[[str], None]
+    ) -> None:
+        # JSON null is "set this to null", an omitted field is "leave it" (FastAPI 0.151
+        # changed how the two are told apart; this pins the behaviour for PATCH).
+        await save(make_user(oidc_provider_id="kc-an", phone="912345678", lang="vi"))
+        login_as("kc-an")
+
+        resp = await client.patch("/v1/users/me", json={"phone": None})
+
+        assert resp.status_code == 200
+        data = resp.json()["data"]
+        assert (data["phone"], data["lang"]) == (None, "vi")
+
     async def test_identity_provider_fields_are_rejected_not_ignored(
         self, client: httpx.AsyncClient, save: Any, login_as: Callable[[str], None]
     ) -> None:
