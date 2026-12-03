@@ -36,9 +36,18 @@ second domain needs the same thing.
 | `policy.py` | business rules as plain functions, when there are any |
 | `deps.py` | injectors (return a value) and loaders (turn a URL id into a checked object) |
 | `routers/` | HTTP and WebSocket, one file per trust tier |
-| `grpc/` | gRPC servicer, when the domain speaks gRPC |
+| `grpc/` | gRPC servicer, when the domain speaks gRPC; the generated stubs sit in `grpc/<ver>/` (`make proto`, never edited by hand) |
 
 Create only the files that have content.
+
+**gRPC contracts.** `proto/<domain>/<ver>/*.proto` is the contract, shared with clients
+in any language, so nothing generated goes there: generated Python in `proto/` would
+make it a package outside `src/`, and `proto` is also the name of the `proto-plus`
+package. `make proto` compiles with `-I proto`, which registers each file as
+`<domain>/<ver>/x.proto` in protobuf's process-wide descriptor pool; compiled from its
+own directory instead, two domains with a `user.proto` each crash at import with
+"duplicate file name". `make check` runs `proto-check`, which fails when the committed
+stubs differ from what the `.proto` files generate.
 
 **Entity.** The ORM model doubles as the entity. py-common's `Repository[EntityT, IdT]`
 is generic over any entity — only `SqlAlchemyRepository` is bound to the ORM — so a

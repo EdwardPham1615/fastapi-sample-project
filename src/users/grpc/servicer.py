@@ -24,7 +24,7 @@ import grpc
 from py_common.errors import AppError, ErrorCode
 from py_common.persistence import SqlAlchemyUnitOfWork
 
-from src.users.grpc import user_pb2, user_pb2_grpc
+from src.users.grpc.v1 import user_pb2, user_pb2_grpc
 from src.users.sqlalchemy_repository import UserRepository
 
 if TYPE_CHECKING:
