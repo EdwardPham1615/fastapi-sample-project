@@ -4,7 +4,8 @@ uvicorn restores the default SIGTERM handler after a graceful shutdown and raise
 signal again (uvicorn/server.py, ``capture_signals``), so the process dies by the
 signal and atexit never runs: the SDK's own exit hook cannot flush. Measured
 2026-12-04: one request, SIGTERM within the batch processor's 5 s delay, 0 traces in
-Jaeger. The lifespan is the last code that runs.
+Jaeger. The lifespan is the last code that runs; py-common's ``build_lifespan`` flushes
+there since 0.5.0.
 """
 
 from __future__ import annotations

@@ -5,7 +5,7 @@ Guidance for Claude Code in this repository.
 ## What this is
 
 A reference FastAPI service and the **first consumer** of py-common (`../py-common`,
-pinned to tag `v0.4.2`). It is copied to start new services, so a shortcut here gets
+pinned to tag `v0.5.0`). It is copied to start new services, so a shortcut here gets
 copied too. Rules live in `docs/architecture.md`; read it before adding a domain, a
 router or a migration.
 
@@ -24,9 +24,9 @@ make proto                   # regenerate gRPC stubs
 
 ## Before trusting py-common from memory
 
-The library moves under this repo (v0.1.0 → v0.2.1 → v0.3.0 → v0.4.1 → v0.4.2 so far). Before relying on a py-common API, read it:
+The library moves under this repo (v0.1.0 → v0.2.1 → v0.3.0 → v0.4.1 → v0.4.2 → v0.5.0 so far). Before relying on a py-common API, read it:
 `.venv/lib/python3.14/site-packages/py_common/`, or `../py-common` at the pinned tag,
-and its `CHANGELOG.md` when bumping. Still true at v0.4.2:
+and its `CHANGELOG.md` when bumping. Still true at v0.5.0:
 
 - `Repository` is an ABC, not a Protocol — interfaces here are ABCs.
 - `internal_router` is fail-open without `HTTP__INTERNAL_API_KEY`.
@@ -72,9 +72,10 @@ dependencies, no `...`, no `RootModel`). Where it disagrees with this repo, this
   Startup checks go in `Worker(startup_check=...)` (`src/worker/app.py`), never in a
   `worker_init`/`beat_init` receiver of our own.
 - Worker tasks run again after a crash (late ack): make every task safe to run twice.
-- Spans are flushed by the `telemetry` lifespan resource (`src/main.py`), never left to
-  atexit: uvicorn re-raises SIGTERM after a graceful stop and the process dies by the
-  signal, so atexit does not run. Keep that resource first in the list (it stops last).
+- Spans are flushed by py-common's `build_lifespan`, last of all, never left to atexit:
+  uvicorn re-raises SIGTERM after a graceful stop and the process dies by the signal, so
+  atexit does not run. Work that must be traced on the way down goes in a
+  `LifespanResource`; FastAPI's lifespan dependencies clean up after that flush.
 
 - Start the server with `python -m src` (`make run`): it reads `SERVER__*`; the
   bare uvicorn CLI binds 127.0.0.1.
