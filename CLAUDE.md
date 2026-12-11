@@ -64,6 +64,10 @@ dependencies, no `...`, no `RootModel`). Where it disagrees with this repo, this
   `tests/test_unit_of_work.py`). The skill's `get_db` example keeps the default
   `"request"` scope, which runs the exit code after the response is sent: fine for a
   `close()`, wrong for a commit (the client hears 201 before the row exists).
+- A resource shared by all requests (the Keycloak client) is a `LifespanResource` on
+  `app.state` (`src/main.py`), not `Depends(..., scope="lifespan")`: the unit suite runs no
+  lifespan, so such a route answers 500 there, and its cleanup runs after py-common's
+  telemetry flush.
 
 ## Traps with a test on them
 
@@ -74,8 +78,7 @@ dependencies, no `...`, no `RootModel`). Where it disagrees with this repo, this
 - Worker tasks run again after a crash (late ack): make every task safe to run twice.
 - Spans are flushed by py-common's `build_lifespan`, last of all, never left to atexit:
   uvicorn re-raises SIGTERM after a graceful stop and the process dies by the signal, so
-  atexit does not run. Work that must be traced on the way down goes in a
-  `LifespanResource`; FastAPI's lifespan dependencies clean up after that flush.
+  atexit does not run.
 
 - Start the server with `python -m src` (`make run`): it reads `SERVER__*`; the
   bare uvicorn CLI binds 127.0.0.1.

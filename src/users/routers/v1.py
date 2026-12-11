@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Query, status
 from py_common.http import Pagination, ProblemDetail
 from py_common.persistence.pagination import DEFAULT_LIMIT, MAX_LIMIT
 from py_common.security import protected_router
@@ -26,7 +26,7 @@ from src.exceptions import ProfileNotEditable
 from src.models import epoch_ms
 from src.users import ownership
 from src.users.constants import USERS_TAG, UserStatus
-from src.users.deps import CurrentUser, RepoDep, ValidUser, valid_user_id
+from src.users.deps import CurrentUser, RepoDep, ValidUser
 from src.users.entity import UserPublic, UserUpdateMe
 
 # By name: the module `status` would shadow fastapi's `status` used for the HTTP codes.
@@ -110,7 +110,7 @@ async def deactivate_my_account(user: CurrentUser, repo: RepoDep) -> Any:
 # here later is checked even if its author forgets to ask for ValidUser. Handlers
 # that need the object still declare ValidUser — FastAPI caches the loader's result
 # per request, so it runs once, not twice.
-user_item = APIRouter(prefix="/{user_id}", dependencies=[Depends(valid_user_id)])
+user_item = APIRouter(prefix="/{user_id}", dependencies=[ValidUser])
 
 
 @user_item.get("", response_model=DataResponse[UserPublic], summary="Get a user")

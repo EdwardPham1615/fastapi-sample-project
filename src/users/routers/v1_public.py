@@ -14,18 +14,18 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
 from src.auth import OptionalClaims
 from src.entity import DataResponse
 from src.users.constants import USERS_PUBLIC_TAG
-from src.users.deps import ValidUser, valid_user_id
+from src.users.deps import ValidUser
 from src.users.entity import UserCard
 
 public_users = APIRouter(prefix="/users", tags=[USERS_PUBLIC_TAG], dependencies=[])
 
 # Same loader, same group pattern as the user tier.
-public_item = APIRouter(prefix="/{user_id}", dependencies=[Depends(valid_user_id)])
+public_item = APIRouter(prefix="/{user_id}", dependencies=[ValidUser])
 
 
 @public_item.get("/card", response_model=DataResponse[UserCard], summary="Get a public user card")

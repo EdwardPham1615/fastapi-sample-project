@@ -111,7 +111,7 @@ loader is attached to a **router group**, not to each route:
 
 ```python
 users     = protected_router(auth, prefix="/users", ...)                     # (a)
-user_item = APIRouter(prefix="/{user_id}", dependencies=[Depends(valid_user_id)])  # (b)
+user_item = APIRouter(prefix="/{user_id}", dependencies=[ValidUser])  # (b)
 ...
 users.include_router(user_item)   # LAST — see below
 ```
