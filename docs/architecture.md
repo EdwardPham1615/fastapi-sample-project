@@ -95,13 +95,10 @@ production builds it.
   This service refuses to start outside dev instead, and also when any secret keeps
   a dev value from `.env.example` (`check_runtime_settings` in `src/config.py`,
   `tests/test_runtime_settings.py`).
-- **The request body has a size limit, `HTTP__MAX_BODY_BYTES` (1 MiB).** py-common's
-  default is none, so it is required outside dev like the internal key. Over the limit
-  with `Content-Length` is a 413; a chunked body is cut off at the limit but answered
-  400 for now (`tests/test_body_limit.py` says why). An endpoint that needs more
-  (upload, import) gets an exemption, not a higher global limit:
-  `BodySizeLimitMiddleware(exclude_paths=...)`, which `apply_standard_middleware` does
-  not expose yet.
+- **The request body has a size limit, `HTTP__MAX_BODY_BYTES` (1 MiB, py-common's
+  default).** Over it is a 413, chunked or not (`tests/test_body_limit.py`). An endpoint
+  that needs more (upload, import) gets an exemption, not a higher global limit:
+  `apply_standard_middleware(..., body_limit_exclude_paths=["/v1/upload"])`, exact paths.
 - **Internal routes stay in OpenAPI.** Hiding them would hide them from
   `assert_routes_protected` too.
 - **Middleware is app-wide and cannot be scoped to a domain.** Anything that should

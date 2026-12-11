@@ -28,7 +28,6 @@ def _settings(base: Settings, environment: str = "staging", **values: str) -> Se
     for name, value in (real | values).items():
         group, field = SECRETS[name]
         groups.setdefault(group, {})[field] = value
-    groups["http"]["max_body_bytes"] = 1_048_576
     update = {g: getattr(base, g).model_copy(update=f) for g, f in groups.items()}
     # model_copy: building Settings(environment=...) would clash with ENVIRONMENT=dev
     # set by conftest. It skips validation, so pass the enum: is_dev compares by `is`.
@@ -63,19 +62,6 @@ def test_every_secret_of_the_example_is_checked() -> None:
         if v and any(word in k for word in ("SECRET", "PASSWORD", "API_KEY"))
     }
     assert names <= set(SECRETS)
-
-
-def test_no_body_limit_is_refused_outside_dev(settings: Settings) -> None:
-    unlimited = _settings(settings)
-    unlimited.http = unlimited.http.model_copy(update={"max_body_bytes": None})
-    with pytest.raises(RuntimeError, match="HTTP__MAX_BODY_BYTES"):
-        check_runtime_settings(unlimited)
-
-
-def test_the_example_sets_a_body_limit() -> None:
-    # Copied into every environment's env file; without the line the service refuses to
-    # start outside dev, and in dev it would accept bodies of any size.
-    assert int(dotenv_values(EXAMPLE).get("HTTP__MAX_BODY_BYTES") or 0) > 0
 
 
 def test_dev_keeps_its_dev_values(settings: Settings) -> None:
