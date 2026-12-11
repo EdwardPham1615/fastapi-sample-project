@@ -12,7 +12,7 @@ import httpx
 from fastapi import FastAPI
 
 from src.users.constants import UserStatus
-from src.users.deps import user_repo, valid_user_id
+from src.users.deps import ValidUser, user_repo
 from src.users.routers.v1 import user_item
 from src.users.routers.v1_public import public_item
 from tests.fakes import InMemoryUserRepository, make_user
@@ -31,11 +31,11 @@ def test_the_loader_is_attached_to_the_groups_not_to_single_routes() -> None:
     """The point of the pattern: a route added to these groups later is checked even
     if its author never asks for ValidUser.
 
-    Verified by mutation: removing `dependencies=[Depends(valid_user_id)]` from
+    Verified by mutation: removing `dependencies=[ValidUser]` from
     `user_item` makes this fail.
     """
     for group in (user_item, public_item):
-        assert any(dep.dependency is valid_user_id for dep in group.dependencies), group.prefix
+        assert ValidUser in group.dependencies, group.prefix
 
 
 async def test_a_malformed_id_never_reaches_the_database(
