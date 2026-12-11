@@ -9,15 +9,13 @@ Two kinds of dependency live here:
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from pydantic import UUID4
 
 from integrations.keycloak.client import KeycloakAdminClient
 from src.auth import CurrentClaims
-from src.config import get_settings
 from src.database import UowDep
 from src.exceptions import ProfileNotSynced
 from src.users.models import User
@@ -43,12 +41,9 @@ async def user_sync_service(repo: RepoDep) -> UserSyncService:
 SyncServiceDep = Annotated[UserSyncService, Depends(user_sync_service)]
 
 
-async def keycloak_admin_client() -> AsyncIterator[KeycloakAdminClient]:
-    client = KeycloakAdminClient(get_settings().keycloak)
-    try:
-        yield client
-    finally:
-        await client.aclose()
+async def keycloak_admin_client(request: Request) -> KeycloakAdminClient:
+    client: KeycloakAdminClient = request.app.state.keycloak  # built in src/main.py
+    return client
 
 
 KeycloakDep = Annotated[KeycloakAdminClient, Depends(keycloak_admin_client)]

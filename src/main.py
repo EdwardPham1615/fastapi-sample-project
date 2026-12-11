@@ -29,6 +29,7 @@ from py_common.telemetry.profiler import enable_profiler
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from integrations.keycloak.client import KeycloakAdminClient
 from src.api import build_routers
 from src.config import Settings, check_runtime_settings, get_settings
 from src.exceptions import integrity_error_handler
@@ -65,6 +66,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     engine, session_factory = create_engine_and_sessionmaker(settings.postgres)
     redis: Redis | None = create_redis(settings.redis) if settings.redis_enabled else None
+    # One for the whole app: its token cache and circuit breaker only work across requests.
+    keycloak = KeycloakAdminClient(settings.keycloak)
 
     async def ping_db() -> None:
         async with engine.connect() as conn:
@@ -86,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resources: list[LifespanResource] = [
         migration_lifespan_resource(settings.postgres),  # no-op unless POSTGRES__AUTO_MIGRATE
         database_lifespan_resource(engine),
+        LifespanResource(name="keycloak", startup=_noop, shutdown=keycloak.aclose),
     ]
     if redis is not None:
         redis_client = redis
@@ -110,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.settings = settings
     app.state.session_factory = session_factory
+    app.state.keycloak = keycloak
 
     # Exception handlers BEFORE middleware: the other way round, a 500 raised deep in
     # the stack loses its X-Request-ID and CORS headers (py-common CLAUDE.md).
